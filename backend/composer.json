@@ -1,0 +1,12 @@
+{
+  "name": "pnk/sgr-iot-backend",
+  "description": "Backend PHP + MySQL para la app Android IoT",
+  "type": "project",
+  "require": {
+    "php": ">=7.4",
+    "phpmailer/phpmailer": "^6.9"
+  },
+  "config": {
+    "optimize-autoloader": true
+  }
+}

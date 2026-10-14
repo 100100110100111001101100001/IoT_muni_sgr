@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:padding="24dp"
+    android:background="@drawable/bg_ghost_gradient"
+    tools:context=".VerificarCodigoActivity">
+
+    <ImageView
+        android:layout_width="100dp"
+        android:layout_height="100dp"
+        android:src="@drawable/pokeball_classic"
+        android:contentDescription="Pokebola clásica"
+        android:layout_marginTop="32dp" />
+
+    <TextView
+        android:id="@+id/tvVerificarTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Verificar Código"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/tvCorreo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="#E1BEE7"
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Ingresa el código de 6 dígitos que recibiste"
+        android:textColor="#E1BEE7"
+        android:textAlignment="center"
+        android:layout_marginTop="16dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="16dp">
+
+        <EditText android:id="@+id/etCodigo1" style="@style/CodigoBox" />
+        <EditText android:id="@+id/etCodigo2" style="@style/CodigoBox" />
+        <EditText android:id="@+id/etCodigo3" style="@style/CodigoBox" />
+        <EditText android:id="@+id/etCodigo4" style="@style/CodigoBox" />
+        <EditText android:id="@+id/etCodigo5" style="@style/CodigoBox" />
+        <EditText android:id="@+id/etCodigo6" style="@style/CodigoBox" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnVerificar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="VERIFICAR CÓDIGO"
+        android:backgroundTint="#7E57C2"
+        android:layout_marginTop="24dp" />
+
+    <TextView
+        android:id="@+id/tvCountdown"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="#FF8A80"
+        android:layout_marginTop="14dp" />
+
+    <Button
+        android:id="@+id/btnReenviar"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Reenviar código"
+        android:textColor="#E1BEE7"
+        android:layout_marginTop="4dp" />
+
+</LinearLayout>

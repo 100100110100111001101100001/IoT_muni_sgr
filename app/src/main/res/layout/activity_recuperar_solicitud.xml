@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:padding="24dp"
+    android:background="@drawable/bg_ghost_gradient"
+    tools:context=".RecuperarSolicitudActivity">
+
+    <ImageView
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:src="@drawable/pokeball_classic"
+        android:contentDescription="Pokebola clásica"
+        android:layout_marginTop="40dp" />
+
+    <TextView
+        android:id="@+id/tvRecTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Recuperar Contraseña"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:layout_marginTop="16dp" />
+
+    <TextView
+        android:id="@+id/tvRecDesc"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Ingrese su correo electrónico para recibir las instrucciones de recuperación."
+        android:textAlignment="center"
+        android:textColor="#E1BEE7"
+        android:layout_marginTop="12dp" />
+
+    <EditText
+        android:id="@+id/etEmailRecuperar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Correo Electrónico"
+        android:inputType="textEmailAddress"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#B0BEC5"
+        android:background="@drawable/input_rounded"
+        android:layout_marginTop="24dp" />
+
+    <Button
+        android:id="@+id/btnRecuperar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="RECUPERAR"
+        android:backgroundTint="#7E57C2"
+        android:layout_marginTop="24dp" />
+
+</LinearLayout>

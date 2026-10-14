@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:padding="24dp"
+    android:background="@drawable/bg_ghost_gradient"
+    tools:context=".RecuperarCrearActivity">
+
+    <ImageView
+        android:layout_width="100dp"
+        android:layout_height="100dp"
+        android:src="@drawable/pokeball_classic"
+        android:contentDescription="Pokebola"
+        android:layout_marginTop="24dp" />
+
+    <TextView
+        android:id="@+id/tvCrearTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Nueva Contraseña"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/tvCorreo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="#E1BEE7"
+        android:layout_marginTop="8dp" />
+
+    <EditText
+        android:id="@+id/etNuevaClave"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Nueva Contraseña"
+        android:inputType="textPassword"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#B0BEC5"
+        android:background="@drawable/input_rounded"
+        android:layout_marginTop="24dp" />
+
+    <EditText
+        android:id="@+id/etRepetirClave"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Repetir Contraseña"
+        android:inputType="textPassword"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#B0BEC5"
+        android:background="@drawable/input_rounded"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnCrearClave"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="CREAR NUEVA CLAVE"
+        android:backgroundTint="#7E57C2"
+        android:layout_marginTop="24dp" />
+
+</LinearLayout>
