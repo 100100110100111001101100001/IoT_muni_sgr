@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -40,6 +41,9 @@
         android:layout_height="wrap_content"
         android:hint="Nueva Contraseña"
         android:inputType="textPassword"
+        android:drawableStart="@drawable/ic_lock"
+        android:drawablePadding="10dp"
+        android:drawableTint="#E1BEE7"
         android:textColor="#FFFFFF"
         android:textColorHint="#B0BEC5"
         android:background="@drawable/input_rounded"
@@ -51,6 +55,9 @@
         android:layout_height="wrap_content"
         android:hint="Repetir Contraseña"
         android:inputType="textPassword"
+        android:drawableStart="@drawable/ic_lock"
+        android:drawablePadding="10dp"
+        android:drawableTint="#E1BEE7"
         android:textColor="#FFFFFF"
         android:textColorHint="#B0BEC5"
         android:background="@drawable/input_rounded"
@@ -62,6 +69,9 @@
         android:layout_height="wrap_content"
         android:text="CREAR NUEVA CLAVE"
         android:backgroundTint="#7E57C2"
+        app:icon="@drawable/ic_key"
+        app:iconGravity="textStart"
+        app:iconTint="#FFFFFF"
         android:layout_marginTop="24dp" />
 
 </LinearLayout>

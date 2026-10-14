@@ -12,10 +12,29 @@
         android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_gym_badge"
+        android:drawablePadding="10dp"
+        android:drawableTint="#7E57C2"
         android:text="Listado de Usuarios"
+        android:textColor="#311B92"
         android:textSize="24sp"
         android:textStyle="bold"
         app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/tvCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:drawableStart="@drawable/ic_person"
+        android:drawablePadding="6dp"
+        android:drawableTint="#7E57C2"
+        android:text="0 usuarios"
+        android:textColor="#6A6A6A"
+        android:textSize="14sp"
+        app:layout_constraintTop_toBottomOf="@id/tvTitle"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
@@ -23,19 +42,44 @@
         android:id="@+id/etSearch"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:hint="Buscar por nombre o apellido..."
-        android:drawableStart="@android:drawable/ic_menu_search"
+        android:layout_marginTop="14dp"
+        android:hint="Buscar por nombre, apellido o correo..."
+        android:drawableStart="@drawable/ic_search"
+        android:drawablePadding="10dp"
+        android:drawableTint="#7E57C2"
         android:padding="12dp"
-        android:background="@android:drawable/edit_text"
-        app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+        android:background="@drawable/bg_row_card"
+        app:layout_constraintTop_toBottomOf="@id/tvCount" />
 
     <ListView
         android:id="@+id/lvUsuarios"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
+        android:clipToPadding="false"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:paddingBottom="8dp"
+        android:scrollbars="none"
         app:layout_constraintTop_toBottomOf="@id/etSearch"
         app:layout_constraintBottom_toBottomOf="parent" />
+
+    <TextView
+        android:id="@+id/tvEmpty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_ghost"
+        android:drawablePadding="8dp"
+        android:drawableTint="#B388FF"
+        android:gravity="center"
+        android:text="No se encontraron usuarios"
+        android:textColor="#6A6A6A"
+        android:textSize="16sp"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/etSearch"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:visibility="visible" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

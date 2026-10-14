@@ -18,3 +18,15 @@ data class PendingChange(
     val clave: String,
     val timestamp: Long
 )
+
+data class Desarrollador(
+    val nombre: String,
+    val rol: String,
+    val correo: String,
+    val institucion: String,
+    val carrera: String,
+    val seccion: String,
+    val github: String = "",
+    val linkedin: String = "",
+    val portafolio: String = ""
+)

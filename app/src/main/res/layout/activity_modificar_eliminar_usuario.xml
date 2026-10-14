@@ -31,6 +31,9 @@
             android:layout_marginTop="32dp"
             android:hint="Nombres"
             android:inputType="textPersonName"
+            android:drawableStart="@drawable/ic_person"
+            android:drawablePadding="10dp"
+            android:drawableTint="#7E57C2"
             app:layout_constraintTop_toBottomOf="@id/tvTitle" />
 
         <EditText
@@ -40,6 +43,9 @@
             android:layout_marginTop="16dp"
             android:hint="Apellidos"
             android:inputType="textPersonName"
+            android:drawableStart="@drawable/ic_person"
+            android:drawablePadding="10dp"
+            android:drawableTint="#7E57C2"
             app:layout_constraintTop_toBottomOf="@id/etModNombres" />
 
         <EditText
@@ -49,6 +55,9 @@
             android:layout_marginTop="16dp"
             android:hint="Email"
             android:inputType="textEmailAddress"
+            android:drawableStart="@drawable/ic_email"
+            android:drawablePadding="10dp"
+            android:drawableTint="#7E57C2"
             app:layout_constraintTop_toBottomOf="@id/etModApellidos" />
 
         <Button
@@ -58,6 +67,9 @@
             android:layout_marginTop="48dp"
             android:text="Guardar / Modificar"
             android:backgroundTint="#7E57C2"
+            app:icon="@drawable/ic_save"
+            app:iconGravity="textStart"
+            app:iconTint="#FFFFFF"
             app:layout_constraintTop_toBottomOf="@id/etModEmail" />
 
         <Button
@@ -67,6 +79,9 @@
             android:layout_marginTop="16dp"
             android:text="Eliminar"
             android:backgroundTint="#F44336"
+            app:icon="@drawable/ic_delete"
+            app:iconGravity="textStart"
+            app:iconTint="#FFFFFF"
             app:layout_constraintTop_toBottomOf="@id/btnGuardarCambios" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

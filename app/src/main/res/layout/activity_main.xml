@@ -12,6 +12,8 @@
         android:id="@+id/tvWelcome"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_pokeball"
+        android:drawablePadding="8dp"
         android:text="Bienvenido"
         android:textColor="#6A1B9A"
         android:textSize="28sp"
@@ -39,6 +41,9 @@
         android:text=""
         android:textSize="14sp"
         android:textColor="#FFFFFF"
+        android:drawableStart="@drawable/ic_wifi"
+        android:drawablePadding="8dp"
+        android:drawableTint="#FFFFFF"
         android:gravity="center"
         android:padding="6dp"
         android:layout_marginTop="12dp"
@@ -67,7 +72,7 @@
             <ImageView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:src="@android:drawable/ic_menu_edit"
+                android:src="@drawable/ic_gym_badge"
                 app:tint="#7E57C2" />
 
             <TextView
@@ -101,7 +106,7 @@
             <ImageView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:src="@android:drawable/ic_menu_compass"
+                android:src="@drawable/ic_ghost"
                 app:tint="#7E57C2" />
 
             <TextView
@@ -135,7 +140,7 @@
             <ImageView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:src="@android:drawable/ic_menu_info_details"
+                android:src="@drawable/ic_code"
                 app:tint="#7E57C2" />
 
             <TextView

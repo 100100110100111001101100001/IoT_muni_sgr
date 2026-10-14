@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -25,10 +26,14 @@ class ListarUsuariosActivity : AppCompatActivity() {
 
     private lateinit var lvUsuarios: ListView
     private lateinit var etSearch: EditText
+    private lateinit var tvCount: TextView
+    private lateinit var tvEmpty: TextView
     private lateinit var db: DatabaseHelper
 
+    // Lista maestra (nunca se filtra en sitio) y lista visible por el adapter.
     private val allUsers = mutableListOf<LocalUser>()
-    private lateinit var adapter: ArrayAdapter<LocalUser>
+    private val displayed = mutableListOf<LocalUser>()
+    private lateinit var adapter: UserAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,14 +48,16 @@ class ListarUsuariosActivity : AppCompatActivity() {
         db = DatabaseHelper(this)
         lvUsuarios = findViewById(R.id.lvUsuarios)
         etSearch = findViewById(R.id.etSearch)
+        tvCount = findViewById(R.id.tvCount)
+        tvEmpty = findViewById(R.id.tvEmpty)
 
-        adapter = UserAdapter(this, allUsers)
+        adapter = UserAdapter(this, displayed)
         lvUsuarios.adapter = adapter
 
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                filterList(s.toString())
+                applyFilter(s.toString())
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -90,11 +97,9 @@ class ListarUsuariosActivity : AppCompatActivity() {
                             db.upsertLocalUser(user)
                         }
                     }
-                    adapter.notifyDataSetChanged()
+                    applyFilter(etSearch.text.toString())
                 },
-                onError = {
-                    cargarLocales()
-                }
+                onError = { cargarLocales() }
             )
         } else {
             cargarLocales()
@@ -104,18 +109,24 @@ class ListarUsuariosActivity : AppCompatActivity() {
     private fun cargarLocales() {
         allUsers.clear()
         allUsers.addAll(db.getLocalUsers())
-        adapter.notifyDataSetChanged()
+        applyFilter(etSearch.text.toString())
     }
 
-    private fun filterList(query: String) {
-        val filtered = if (query.isBlank()) {
-            allUsers
+    /** Filtra desde la lista maestra hacia la lista que muestra el adapter. */
+    private fun applyFilter(query: String) {
+        displayed.clear()
+        if (query.isBlank()) {
+            displayed.addAll(allUsers)
         } else {
-            allUsers.filter { TextNormalizer.contains("${it.nombre} ${it.apellidos}", query) }
+            displayed.addAll(
+                allUsers.filter {
+                    TextNormalizer.contains("${it.nombre} ${it.apellidos} ${it.correo}", query)
+                }
+            )
         }
-        adapter.clear()
-        adapter.addAll(filtered)
         adapter.notifyDataSetChanged()
+        tvCount.text = if (displayed.size == 1) "1 usuario" else "${displayed.size} usuarios"
+        tvEmpty.visibility = if (displayed.isEmpty()) View.VISIBLE else View.GONE
     }
 
     override fun onResume() {
@@ -124,15 +135,22 @@ class ListarUsuariosActivity : AppCompatActivity() {
         loadUsers()
     }
 
-    private class UserAdapter(context: Context, users: List<LocalUser>) :
+    private class UserAdapter(context: Context, users: MutableList<LocalUser>) :
         ArrayAdapter<LocalUser>(context, android.R.layout.simple_list_item_1, users) {
 
+        private val inflater = LayoutInflater.from(context)
+
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = super.getView(position, convertView, parent) as TextView
+            val view = convertView ?: inflater.inflate(R.layout.item_usuario, parent, false)
             val user = getItem(position)
-            view.text = "${user?.nombre} ${user?.apellidos}".trim()
-            view.textSize = 16f
-            view.setPadding(0, 24, 0, 24)
+
+            val tvNombre = view.findViewById<TextView>(R.id.tvNombre)
+            val tvCorreo = view.findViewById<TextView>(R.id.tvCorreo)
+
+            val nombreCompleto = "${user?.nombre.orEmpty()} ${user?.apellidos.orEmpty()}".trim()
+            tvNombre.text = nombreCompleto.ifEmpty { "(sin nombre)" }
+            tvCorreo.text = user?.correo.orEmpty().ifEmpty { "sin correo registrado" }
+
             return view
         }
     }

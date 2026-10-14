@@ -28,6 +28,10 @@ class SensoresActivity : AppCompatActivity() {
     private lateinit var sensorRoot: ConstraintLayout
     private lateinit var infoCard: MaterialCardView
 
+    private var sensorTemp: Double? = null
+    private var sensorHum: Double? = null
+    private var gengarActive = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -84,8 +88,9 @@ class SensoresActivity : AppCompatActivity() {
                 val arr = resp.optJSONArray("sensores")
                 if (arr != null && arr.length() > 0) {
                     val first = arr.getJSONObject(0)
-                    tvHumValue.text = "${first.optDouble("humedad", 0.0)}%"
-                    tvTempValue.text = "${first.optDouble("temperatura", 0.0)}°C"
+                    sensorHum = first.optDouble("humedad", 0.0)
+                    sensorTemp = first.optDouble("temperatura", 0.0)
+                    renderSensores()
                 }
             },
             onError = { err ->
@@ -97,7 +102,21 @@ class SensoresActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * Muestra la lectura real del sensor. Si Gengar está seleccionado se aplica el
+     * efecto de la advertencia: absorbe el calor del entorno y baja 5°C el ambiente.
+     */
+    private fun renderSensores() {
+        sensorHum?.let { tvHumValue.text = "$it%" }
+        sensorTemp?.let { temp ->
+            val efectiva = if (gengarActive) temp - 5.0 else temp
+            tvTempValue.text = "$efectiva°C"
+        }
+    }
+
     private fun updateEvolution(id: String, name: String, hum: String, temp: String, height: String, weight: String, habitat: String, colorHex: String) {
+        gengarActive = id == "94"
+        renderSensores()
         val resId = when (id) {
             "93" -> R.drawable.haunter
             "94" -> R.drawable.gengar
