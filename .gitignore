@@ -15,3 +15,6 @@
 local.properties
 .commandcode/
 .kotlin/
+
+# Firmware ESP32: credenciales WiFi locales (no publicar)
+firmware/esp32_acceso/secrets.h

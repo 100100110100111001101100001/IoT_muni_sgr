@@ -59,6 +59,10 @@
             android:name=".SensoresActivity"
             android:exported="false" />
         <activity
+            android:name=".ControlAccesoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".DesarrolladorActivity"
             android:exported="false" />
         <activity

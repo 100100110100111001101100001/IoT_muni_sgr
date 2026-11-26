@@ -17,6 +17,7 @@ import com.example.ejemplo1.data.LocalUser
 import com.example.ejemplo1.data.SessionPrefs
 import com.example.ejemplo1.network.ApiClient
 import com.example.ejemplo1.util.PasswordHasher
+import com.example.ejemplo1.util.PasswordValidator
 
 class Login : AppCompatActivity() {
 
@@ -57,8 +58,8 @@ class Login : AppCompatActivity() {
                     showError("Error", "Por favor, completa todos los campos")
                 !validarEmail(email) ->
                     showError("Email Inválido", "Por favor, ingresa un correo válido")
-                !validarPassword(password) ->
-                    showError("Password Inválido", "La contraseña debe tener al menos 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial")
+                !PasswordValidator.esRobusta(password) ->
+                    showError("Password Inválido", PasswordValidator.MENSAJE)
                 else -> doLogin(email, password)
             }
         }
@@ -141,19 +142,4 @@ class Login : AppCompatActivity() {
 
     private fun validarEmail(email: String): Boolean =
         Patterns.EMAIL_ADDRESS.matcher(email).matches()
-
-    private fun validarPassword(password: String): Boolean {
-        if (password.length < 8) return false
-        var may = false
-        var min = false
-        var num = false
-        var sim = false
-        for (c in password) {
-            if (c.isUpperCase()) may = true
-            else if (c.isLowerCase()) min = true
-            else if (c.isDigit()) num = true
-            else sim = true
-        }
-        return may && min && num && sim
-    }
 }

@@ -82,15 +82,50 @@ class VerificarCodigoActivity : AppCompatActivity() {
 
         btnVerificar.setOnClickListener {
             val codigo = codigoBoxes.joinToString("") { it.text.toString().trim() }
-            if (codigo.length != 6) {
-                showError("Error", "El código debe tener 6 dígitos")
-                return@setOnClickListener
+            when {
+                codigo.length != 6 ->
+                    showError("Error", "El código debe tener 6 dígitos")
+                !NetworkMonitor(this).isOnline() ->
+                    showError("Sin conexión", "No hay conexión a internet. Conéctate a una red para verificar el código.")
+                else -> verificarCodigo(email, codigo)
             }
-            val intent = Intent(this, RecuperarCrearActivity::class.java)
-            intent.putExtra("EMAIL", email)
-            intent.putExtra("CODIGO", codigo)
-            startActivity(intent)
         }
+    }
+
+    /**
+     * El código OTP se valida contra el backend ANTES de abrir la pantalla de
+     * cambio de contraseña. Sin esta verificación no se puede restablecer la clave.
+     */
+    private fun verificarCodigo(email: String, codigo: String) {
+        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
+        pDialog.titleText = "Verificando código..."
+        pDialog.setCancelable(false)
+        pDialog.show()
+
+        ApiClient.verifyCode(
+            this, email, codigo,
+            onResult = { resp ->
+                pDialog.dismissWithAnimation()
+                if (resp.optBoolean("success")) {
+                    val intent = Intent(this, RecuperarCrearActivity::class.java)
+                    intent.putExtra("EMAIL", email)
+                    intent.putExtra("CODIGO", codigo)
+                    startActivity(intent)
+                } else {
+                    showError("Código incorrecto", resp.optString("mensaje", "Código inválido o expirado"))
+                    limpiarCodigo()
+                }
+            },
+            onError = { err ->
+                pDialog.dismissWithAnimation()
+                showError("Error de conexión", err)
+            }
+        )
+    }
+
+    private fun limpiarCodigo() {
+        codigoBoxes.forEach { it.setText("") }
+        codigoBoxes.firstOrNull()?.requestFocus()
     }
 
     private fun configurarCodigoBoxes() {

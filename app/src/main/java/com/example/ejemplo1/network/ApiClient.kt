@@ -16,8 +16,9 @@ import java.net.URLEncoder
 
 object ApiClient {
 
-    // Backend IoT desplegado en EC2 (Apache + PHP-FPM + MariaDB)
-    private const val BASE_URL = "http://34.232.97.236/iot/"
+    // Backend IoT desplegado en EC2 (Apache + PHP-FPM + MariaDB) con TLS
+    // (la instancia redirige HTTP -> HTTPS, por eso se usa el dominio con certificado).
+    private const val BASE_URL = "https://34.232.97.236.sslip.io/iot/"
     private const val TIMEOUT_MS = 7000 // Timeout ajustado a 7 segundos maximo
 
     private fun encode(s: String): String = URLEncoder.encode(s, "UTF-8")
@@ -129,6 +130,17 @@ object ApiClient {
         onResult: (JSONObject) -> Unit, onError: (String) -> Unit
     ) {
         get(context, "${BASE_URL}solicitar_recuperacion.php?correo=${encode(correo)}", onResult, onError)
+    }
+
+    fun verifyCode(
+        context: Context, correo: String, codigo: String,
+        onResult: (JSONObject) -> Unit, onError: (String) -> Unit
+    ) {
+        val body = JSONObject().apply {
+            put("correo", correo)
+            put("codigo", codigo)
+        }
+        post(context, "verificar_codigo.php", body, onResult, onError)
     }
 
     fun resetPassword(

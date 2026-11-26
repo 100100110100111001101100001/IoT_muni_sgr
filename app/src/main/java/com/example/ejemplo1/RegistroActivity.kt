@@ -16,6 +16,7 @@ import com.example.ejemplo1.data.LocalUser
 import com.example.ejemplo1.data.PendingChange
 import com.example.ejemplo1.network.ApiClient
 import com.example.ejemplo1.util.PasswordHasher
+import com.example.ejemplo1.util.PasswordValidator
 import java.util.UUID
 
 class RegistroActivity : AppCompatActivity() {
@@ -52,8 +53,8 @@ class RegistroActivity : AppCompatActivity() {
                     showError("Error", "Nombres y apellidos solo deben contener letras y espacios")
                 !validarEmail(email) ->
                     showError("Email Inválido", "Por favor, ingrese un correo válido")
-                !validarPasswordRobusta(password) ->
-                    showError("Password Débil", "La contraseña debe tener al menos 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial")
+                !PasswordValidator.esRobusta(password) ->
+                    showError("Password Débil", PasswordValidator.MENSAJE)
                 password != confirm ->
                     showError("Error", "Las contraseñas no coinciden")
                 else -> doRegister(nombres, apellidos, email, password)
@@ -142,19 +143,4 @@ class RegistroActivity : AppCompatActivity() {
 
     private fun validarEmail(email: String): Boolean =
         Patterns.EMAIL_ADDRESS.matcher(email).matches()
-
-    private fun validarPasswordRobusta(password: String): Boolean {
-        if (password.length < 8) return false
-        var may = false
-        var min = false
-        var num = false
-        var sim = false
-        for (c in password) {
-            if (c.isUpperCase()) may = true
-            else if (c.isLowerCase()) min = true
-            else if (c.isDigit()) num = true
-            else sim = true
-        }
-        return may && min && num && sim
-    }
 }

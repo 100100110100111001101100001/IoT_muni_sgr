@@ -14,6 +14,7 @@ import com.example.ejemplo1.connectivity.NetworkMonitor
 import com.example.ejemplo1.data.DatabaseHelper
 import com.example.ejemplo1.network.ApiClient
 import com.example.ejemplo1.util.PasswordHasher
+import com.example.ejemplo1.util.PasswordValidator
 
 class RecuperarCrearActivity : AppCompatActivity() {
 
@@ -42,8 +43,8 @@ class RecuperarCrearActivity : AppCompatActivity() {
             when {
                 password.isEmpty() || confirm.isEmpty() ->
                     showError("Error", "Todos los campos son obligatorios")
-                !validarPasswordRobusta(password) ->
-                    showError("Password Débil", "La contraseña debe tener al menos 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial")
+                !PasswordValidator.esRobusta(password) ->
+                    showError("Password Débil", PasswordValidator.MENSAJE)
                 password != confirm ->
                     showError("Error", "Las contraseñas no coinciden")
                 else -> restablecer(email, codigo, password)
@@ -102,20 +103,5 @@ class RecuperarCrearActivity : AppCompatActivity() {
             .setTitleText(title)
             .setContentText(message)
             .show()
-    }
-
-    private fun validarPasswordRobusta(password: String): Boolean {
-        if (password.length < 8) return false
-        var may = false
-        var min = false
-        var num = false
-        var sim = false
-        for (c in password) {
-            if (c.isUpperCase()) may = true
-            else if (c.isLowerCase()) min = true
-            else if (c.isDigit()) num = true
-            else sim = true
-        }
-        return may && min && num && sim
     }
 }

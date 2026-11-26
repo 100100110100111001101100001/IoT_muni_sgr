@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
 
         val cardUsuarios = findViewById<MaterialCardView>(R.id.cardUsuarios)
         val cardSensores = findViewById<MaterialCardView>(R.id.cardSensores)
+        val cardAcceso = findViewById<MaterialCardView>(R.id.cardAcceso)
         val cardDesarrollador = findViewById<MaterialCardView>(R.id.cardDesarrollador)
 
         cardUsuarios.setOnClickListener {
@@ -82,6 +83,9 @@ class MainActivity : AppCompatActivity() {
         }
         cardSensores.setOnClickListener {
             startActivity(Intent(this, SensoresActivity::class.java))
+        }
+        cardAcceso.setOnClickListener {
+            startActivity(Intent(this, ControlAccesoActivity::class.java))
         }
         cardDesarrollador.setOnClickListener {
             startActivity(Intent(this, DesarrolladorActivity::class.java))
