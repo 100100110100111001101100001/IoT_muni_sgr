@@ -9,6 +9,20 @@
     tools:context=".ListarUsuariosActivity">
 
     <TextView
+        android:id="@+id/tvConn"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="#9E9E9E"
+        android:gravity="center"
+        android:padding="6dp"
+        android:text="Comprobando conexión..."
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
         android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -19,7 +33,7 @@
         android:textColor="#311B92"
         android:textSize="24sp"
         android:textStyle="bold"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvConn"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 

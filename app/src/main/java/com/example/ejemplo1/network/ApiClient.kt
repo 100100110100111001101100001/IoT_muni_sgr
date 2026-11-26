@@ -85,44 +85,59 @@ object ApiClient {
     }
 
     fun listUsers(
-        context: Context,
+        context: Context, idUsuario: Int,
         onResult: (JSONObject) -> Unit, onError: (String) -> Unit
     ) {
-        get(context, "${BASE_URL}consulta.php", onResult, onError)
+        get(context, "${BASE_URL}consulta.php?id_usuario=$idUsuario", onResult, onError)
     }
 
     fun insertUser(
-        context: Context, nombre: String, apellidos: String, correo: String, clave: String,
+        context: Context, idUsuario: Int, nombre: String, apellidos: String, correo: String, clave: String,
+        rol: String = "operador", idDepartamento: Int = 0,
         onResult: (JSONObject) -> Unit, onError: (String) -> Unit
     ) {
         val body = JSONObject().apply {
+            put("id_usuario", idUsuario)
             put("nombre", nombre)
             put("apellidos", apellidos)
             put("usuario", correo)
             put("correo", correo)
             put("clave", clave)
+            put("rol", rol)
+            put("id_departamento", idDepartamento)
         }
         post(context, "insertar_usuario.php", body, onResult, onError)
     }
 
     fun updateUser(
-        context: Context, id: Int, nombre: String, apellidos: String, correo: String,
+        context: Context, idUsuario: Int, id: Int, nombre: String, apellidos: String, correo: String,
+        rol: String? = null, idDepartamento: Int? = null,
         onResult: (JSONObject) -> Unit, onError: (String) -> Unit
     ) {
         val body = JSONObject().apply {
+            put("id_usuario", idUsuario)
             put("id", id)
             put("nombre", nombre)
             put("apellidos", apellidos)
             put("correo", correo)
+            if (rol != null) put("rol", rol)
+            if (idDepartamento != null) put("id_departamento", idDepartamento)
         }
         post(context, "actualizar_usuario.php", body, onResult, onError)
     }
 
     fun deleteUser(
-        context: Context, id: Int,
+        context: Context, idUsuario: Int, id: Int,
         onResult: (JSONObject) -> Unit, onError: (String) -> Unit
     ) {
-        get(context, "${BASE_URL}eliminar_usuario.php?id=$id", onResult, onError)
+        get(context, "${BASE_URL}eliminar_usuario.php?id_usuario=$idUsuario&id=$id", onResult, onError)
+    }
+
+    fun getDepartamentos(
+        context: Context,
+        onResult: (JSONObject) -> Unit, onError: (String) -> Unit
+    ) {
+        get(context, "${BASE_URL}departamentos.php", onResult, onError)
     }
 
     fun requestRecovery(

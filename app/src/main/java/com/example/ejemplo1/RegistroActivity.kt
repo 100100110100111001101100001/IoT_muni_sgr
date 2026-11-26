@@ -2,8 +2,11 @@ package com.example.ejemplo1
 
 import android.os.Bundle
 import android.util.Patterns
+import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -14,12 +17,19 @@ import com.example.ejemplo1.connectivity.NetworkMonitor
 import com.example.ejemplo1.data.DatabaseHelper
 import com.example.ejemplo1.data.LocalUser
 import com.example.ejemplo1.data.PendingChange
+import com.example.ejemplo1.data.SessionPrefs
 import com.example.ejemplo1.network.ApiClient
+import com.example.ejemplo1.util.ConnectivityUi
 import com.example.ejemplo1.util.PasswordHasher
 import com.example.ejemplo1.util.PasswordValidator
 import java.util.UUID
 
 class RegistroActivity : AppCompatActivity() {
+
+    private val departamentos = mutableListOf<Pair<Int, String>>()
+    private lateinit var prefs: SessionPrefs
+    private var gestor = false
+    private var connMonitor: NetworkMonitor? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +41,11 @@ class RegistroActivity : AppCompatActivity() {
             insets
         }
 
+        connMonitor = ConnectivityUi.bind(this, findViewById(R.id.tvConn))
+
+        prefs = SessionPrefs(this)
+        gestor = prefs.isLoggedIn && prefs.puedeGestionarUsuarios
+
         val etNombres = findViewById<EditText>(R.id.etNombres)
         val etApellidos = findViewById<EditText>(R.id.etApellidos)
         val etEmail = findViewById<EditText>(R.id.etEmail)
@@ -38,6 +53,28 @@ class RegistroActivity : AppCompatActivity() {
         val etConfirmPassword = findViewById<EditText>(R.id.etConfirmPassword)
         val btnRegistrar = findViewById<Button>(R.id.btnRegistrar)
         val tvBackLogin = findViewById<TextView>(R.id.tvBackLogin)
+
+        val contenedorGestion = findViewById<View>(R.id.contenedorGestion)
+        val filaRol = findViewById<View>(R.id.filaRol)
+        val filaDepartamento = findViewById<View>(R.id.filaDepartamento)
+        val spinnerRol = findViewById<Spinner>(R.id.spinnerRol)
+        val spinnerDepartamento = findViewById<Spinner>(R.id.spinnerDepartamento)
+
+        if (gestor) {
+            contenedorGestion.visibility = View.VISIBLE
+            if (prefs.esSuperadmin) {
+                spinnerRol.adapter = ArrayAdapter(
+                    this,
+                    android.R.layout.simple_spinner_item,
+                    listOf("Operador", "Administrador")
+                ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                cargarDepartamentos(spinnerDepartamento)
+            } else {
+                // Administrador: solo puede crear operadores en su propio departamento.
+                filaRol.visibility = View.GONE
+                filaDepartamento.visibility = View.GONE
+            }
+        }
 
         btnRegistrar.setOnClickListener {
             val nombres = etNombres.text.toString().trim()
@@ -57,14 +94,65 @@ class RegistroActivity : AppCompatActivity() {
                     showError("Password Débil", PasswordValidator.MENSAJE)
                 password != confirm ->
                     showError("Error", "Las contraseñas no coinciden")
-                else -> doRegister(nombres, apellidos, email, password)
+                else -> {
+                    val actorId = if (gestor) prefs.userId else 0
+                    val rol = if (gestor && prefs.esSuperadmin) {
+                        if (spinnerRol.selectedItemPosition == 1) "admin" else "operador"
+                    } else {
+                        "operador"
+                    }
+                    val idDep = when {
+                        !gestor -> 0
+                        prefs.esSuperadmin -> departamentos.getOrNull(spinnerDepartamento.selectedItemPosition)?.first ?: 0
+                        else -> prefs.idDepartamento
+                    }
+                    if (gestor && prefs.esSuperadmin && idDep <= 0) {
+                        showError("Departamento", "Selecciona un departamento válido")
+                    } else {
+                        doRegister(nombres, apellidos, email, password, actorId, rol, idDep)
+                    }
+                }
             }
         }
 
         tvBackLogin.setOnClickListener { finish() }
     }
 
-    private fun doRegister(nombres: String, apellidos: String, email: String, password: String) {
+    private fun cargarDepartamentos(spinner: Spinner) {
+        ApiClient.getDepartamentos(
+            this,
+            onResult = { resp ->
+                val arr = resp.optJSONArray("departamentos")
+                departamentos.clear()
+                val labels = mutableListOf<String>()
+                if (arr != null) {
+                    for (i in 0 until arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        val id = o.optInt("id")
+                        val label = "Torre ${o.optString("torre")} · Depto ${o.optString("numero")}"
+                        departamentos.add(id to label)
+                        labels.add(label)
+                    }
+                }
+                spinner.adapter = ArrayAdapter(
+                    this,
+                    android.R.layout.simple_spinner_item,
+                    labels
+                ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            },
+            onError = { showError("Departamentos", it) }
+        )
+    }
+
+    private fun doRegister(
+        nombres: String,
+        apellidos: String,
+        email: String,
+        password: String,
+        actorId: Int,
+        rol: String,
+        idDep: Int
+    ) {
         val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
         pDialog.titleText = "Creando cuenta..."
         pDialog.setCancelable(false)
@@ -75,17 +163,20 @@ class RegistroActivity : AppCompatActivity() {
         val network = NetworkMonitor(this)
 
         if (!network.isOnline()) {
-            // Validador local en modo offline
+            // Sin internet: se guarda localmente (con rol/departamento) y se
+            // sincronizará automáticamente cuando vuelva la conexión.
             if (db.emailExists(email)) {
                 pDialog.dismissWithAnimation()
                 showError("Error", "El correo ya está registrado localmente")
                 return
             }
 
-            // Offline: guardar local + registrar pendiente de sincronizar
             val minId = db.getMinLocalId()
             val localId = if (minId < 0) minId - 1 else -1
-            db.upsertLocalUser(LocalUser(localId, nombres, apellidos, email, hash))
+            val depLabel = departamentos.firstOrNull { it.first == idDep }?.second ?: ""
+            db.upsertLocalUser(
+                LocalUser(localId, nombres, apellidos, email, hash, rol, idDep, depLabel)
+            )
             db.insertPending(
                 PendingChange(
                     uuid = UUID.randomUUID().toString(),
@@ -95,22 +186,36 @@ class RegistroActivity : AppCompatActivity() {
                     apellidos = apellidos,
                     correo = email,
                     clave = password,
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    rol = rol,
+                    departamentoId = idDep,
+                    actorId = actorId
                 )
             )
             pDialog.dismissWithAnimation()
-            showSuccess("Registro Exitoso", "Guardado localmente, se sincronizará al conectar")
+            showSuccess("Registro local", "Guardado localmente, se sincronizará al reconectar")
             return
         }
 
         ApiClient.insertUser(
-            this, nombres, apellidos, email, password,
+            this, actorId, nombres, apellidos, email, password, rol, idDep,
             onResult = { resp ->
                 pDialog.dismissWithAnimation()
                 if (resp.optBoolean("success")) {
+                    val newId = resp.optInt("id")
+                    val newRol = resp.optString("rol", rol)
+                    val newDepId = resp.optInt("id_departamento", idDep)
+                    val depLabel = departamentos.firstOrNull { it.first == newDepId }?.second ?: ""
                     db.deleteLocalUserByEmail(email)
-                    db.upsertLocalUser(LocalUser(resp.optInt("id"), nombres, apellidos, email, hash))
-                    showSuccess("Registro Exitoso", "Tu cuenta ha sido creada correctamente")
+                    db.upsertLocalUser(
+                        LocalUser(newId, nombres, apellidos, email, hash, newRol, newDepId, depLabel)
+                    )
+                    val mensaje = if (gestor) {
+                        "Usuario creado con rol $newRol"
+                    } else {
+                        "Tu cuenta ha sido creada correctamente"
+                    }
+                    showSuccess("Registro Exitoso", mensaje)
                 } else {
                     showError("Error", resp.optString("mensaje", "No se pudo registrar"))
                 }
@@ -143,4 +248,9 @@ class RegistroActivity : AppCompatActivity() {
 
     private fun validarEmail(email: String): Boolean =
         Patterns.EMAIL_ADDRESS.matcher(email).matches()
+
+    override fun onDestroy() {
+        super.onDestroy()
+        connMonitor?.stop()
+    }
 }

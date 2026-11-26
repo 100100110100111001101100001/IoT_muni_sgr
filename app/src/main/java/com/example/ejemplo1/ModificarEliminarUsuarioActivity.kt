@@ -13,7 +13,9 @@ import com.example.ejemplo1.connectivity.NetworkMonitor
 import com.example.ejemplo1.data.DatabaseHelper
 import com.example.ejemplo1.data.LocalUser
 import com.example.ejemplo1.data.PendingChange
+import com.example.ejemplo1.data.SessionPrefs
 import com.example.ejemplo1.network.ApiClient
+import com.example.ejemplo1.util.ConnectivityUi
 import java.util.UUID
 
 class ModificarEliminarUsuarioActivity : AppCompatActivity() {
@@ -21,6 +23,7 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
     private var userId = 0
     private var userCorreo = ""
     private lateinit var db: DatabaseHelper
+    private var connMonitor: NetworkMonitor? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +34,20 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        if (!SessionPrefs(this).puedeGestionarUsuarios) {
+            SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
+                .setTitleText("Acceso restringido")
+                .setContentText("Solo administradores pueden modificar o eliminar usuarios.")
+                .setConfirmClickListener {
+                    it.dismissWithAnimation()
+                    finish()
+                }
+                .show()
+            return
+        }
+
+        connMonitor = ConnectivityUi.bind(this, findViewById(R.id.tvConn))
 
         db = DatabaseHelper(this)
         userId = intent.getIntExtra("USER_ID", 0)
@@ -80,16 +97,19 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
     }
 
     private fun guardar(nom: String, ape: String, mail: String) {
-        val network = NetworkMonitor(this)
-        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
-        pDialog.titleText = "Guardando cambios..."
-        pDialog.setCancelable(false)
-        pDialog.show()
+        val prefs = SessionPrefs(this)
+        val existente = db.getLocalUserById(userId)
 
-        val claveExistente = db.getLocalUserById(userId)?.clave ?: ""
-
-        if (!network.isOnline()) {
-            db.upsertLocalUser(LocalUser(userId, nom, ape, mail, claveExistente))
+        if (!NetworkMonitor(this).isOnline()) {
+            db.upsertLocalUser(
+                LocalUser(
+                    userId, nom, ape, mail,
+                    existente?.clave ?: "",
+                    existente?.rol ?: "operador",
+                    existente?.idDepartamento ?: 0,
+                    existente?.departamento ?: ""
+                )
+            )
             db.insertPending(
                 PendingChange(
                     uuid = UUID.randomUUID().toString(),
@@ -99,20 +119,35 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
                     apellidos = ape,
                     correo = mail,
                     clave = "",
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    rol = existente?.rol ?: "operador",
+                    departamentoId = existente?.idDepartamento ?: 0,
+                    actorId = prefs.userId
                 )
             )
-            pDialog.dismissWithAnimation()
-            showSuccess("Modificado", "Cambio guardado localmente, se sincronizará al conectar")
+            showSuccess("Modificado", "Cambio guardado localmente, se sincronizará al reconectar")
             return
         }
 
+        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
+        pDialog.titleText = "Guardando cambios..."
+        pDialog.setCancelable(false)
+        pDialog.show()
+
         ApiClient.updateUser(
-            this, userId, nom, ape, mail,
+            this, prefs.userId, userId, nom, ape, mail,
             onResult = { resp ->
                 pDialog.dismissWithAnimation()
                 if (resp.optBoolean("success")) {
-                    db.upsertLocalUser(LocalUser(userId, nom, ape, mail, claveExistente))
+                    db.upsertLocalUser(
+                        LocalUser(
+                            userId, nom, ape, mail,
+                            existente?.clave ?: "",
+                            existente?.rol ?: "operador",
+                            existente?.idDepartamento ?: 0,
+                            existente?.departamento ?: ""
+                        )
+                    )
                     showSuccess("¡Modificado!", "Los datos han sido actualizados")
                 } else {
                     showError("Error", resp.optString("mensaje", "No se pudo actualizar"))
@@ -126,13 +161,9 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
     }
 
     private fun eliminar() {
-        val network = NetworkMonitor(this)
-        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
-        pDialog.titleText = "Eliminando..."
-        pDialog.setCancelable(false)
-        pDialog.show()
+        val prefs = SessionPrefs(this)
 
-        if (!network.isOnline()) {
+        if (!NetworkMonitor(this).isOnline()) {
             db.deleteLocalUser(userId)
             if (userCorreo.isNotEmpty()) db.deleteLocalUserByEmail(userCorreo)
             db.insertPending(
@@ -144,16 +175,23 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
                     apellidos = "",
                     correo = userCorreo,
                     clave = "",
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    rol = "operador",
+                    departamentoId = 0,
+                    actorId = prefs.userId
                 )
             )
-            pDialog.dismissWithAnimation()
-            showSuccess("Eliminado", "Eliminación guardada localmente, se sincronizará al conectar")
+            showSuccess("Eliminado", "Eliminación guardada localmente, se sincronizará al reconectar")
             return
         }
 
+        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
+        pDialog.titleText = "Eliminando..."
+        pDialog.setCancelable(false)
+        pDialog.show()
+
         ApiClient.deleteUser(
-            this, userId,
+            this, prefs.userId, userId,
             onResult = { resp ->
                 pDialog.dismissWithAnimation()
                 if (resp.optBoolean("success")) {
@@ -184,5 +222,10 @@ class ModificarEliminarUsuarioActivity : AppCompatActivity() {
             .setTitleText(title)
             .setContentText(message)
             .show()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        connMonitor?.stop()
     }
 }

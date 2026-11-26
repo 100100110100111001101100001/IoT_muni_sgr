@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -41,6 +42,14 @@ class MainActivity : AppCompatActivity() {
         val prefs = SessionPrefs(this)
         tvWelcome.text = if (prefs.userName.isNotEmpty()) "Bienvenido, ${prefs.userName}" else "Bienvenido"
 
+        val tvRole = findViewById<TextView>(R.id.tvRole)
+        val rolTexto = if (prefs.departamento.isNotEmpty()) {
+            "${prefs.rolLegible()} · ${prefs.departamento}"
+        } else {
+            prefs.rolLegible()
+        }
+        tvRole.text = rolTexto
+
         // Fecha y hora en tiempo real
         val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
         val handler = Handler(Looper.getMainLooper())
@@ -60,12 +69,14 @@ class MainActivity : AppCompatActivity() {
 
         network.start { online ->
             updateBanner(tvConnectivity)
-            if (online && !wasOnline) {
+            // Sincroniza al reconectar y también al abrir la app si quedaron
+            // cambios locales pendientes de una sesión sin internet.
+            if (online && (!wasOnline || db.pendingCount() > 0)) {
                 sync.sync { count ->
                     if (count > 0) {
                         SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
-                            .setTitleText("Sincronización")
-                            .setContentText("$count cambio(s) sincronizado(s) con el servidor")
+                            .setTitleText("Sincronización automática")
+                            .setContentText("$count cambio(s) local(es) sincronizado(s) con el servidor")
                             .show()
                     }
                 }
@@ -89,6 +100,11 @@ class MainActivity : AppCompatActivity() {
         }
         cardDesarrollador.setOnClickListener {
             startActivity(Intent(this, DesarrolladorActivity::class.java))
+        }
+
+        // Los operadores tienen permisos únicamente de observación en gestión.
+        if (!prefs.puedeGestionarUsuarios) {
+            cardUsuarios.visibility = View.GONE
         }
     }
 

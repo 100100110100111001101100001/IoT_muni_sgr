@@ -13,7 +13,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import cn.pedant.SweetAlert.SweetAlertDialog
 import com.bumptech.glide.Glide
+import com.example.ejemplo1.connectivity.NetworkMonitor
 import com.example.ejemplo1.network.ApiClient
+import com.example.ejemplo1.util.ConnectivityUi
 import com.google.android.material.card.MaterialCardView
 
 class SensoresActivity : AppCompatActivity() {
@@ -31,6 +33,7 @@ class SensoresActivity : AppCompatActivity() {
     private var sensorTemp: Double? = null
     private var sensorHum: Double? = null
     private var gengarActive = false
+    private var connMonitor: NetworkMonitor? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +45,8 @@ class SensoresActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        connMonitor = ConnectivityUi.bind(this, findViewById(R.id.tvConn))
 
         ivPokemon = findViewById(R.id.ivPokemon)
         tvHumValue = findViewById(R.id.tvHumValue)
@@ -148,5 +153,10 @@ class SensoresActivity : AppCompatActivity() {
             .setContentText("La presencia de Gengar absorbe el calor del entorno, reduciendo la temperatura ambiente en 5°C")
             .setConfirmText("Entendido")
             .show()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        connMonitor?.stop()
     }
 }

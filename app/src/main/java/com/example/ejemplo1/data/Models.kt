@@ -5,7 +5,10 @@ data class LocalUser(
     val nombre: String,
     val apellidos: String,
     val correo: String,
-    val clave: String = ""
+    val clave: String = "",
+    val rol: String = "operador",
+    val idDepartamento: Int = 0,
+    val departamento: String = ""
 )
 
 data class PendingChange(
@@ -16,7 +19,10 @@ data class PendingChange(
     val apellidos: String,
     val correo: String,
     val clave: String,
-    val timestamp: Long
+    val timestamp: Long,
+    val rol: String = "operador",
+    val departamentoId: Int = 0,
+    val actorId: Int = 0
 )
 
 data class Desarrollador(

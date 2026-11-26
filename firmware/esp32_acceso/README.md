@@ -31,6 +31,35 @@ probar:
 http://<IP_ESP32>/estado
 ```
 
+## Red propia de la placa (AP) y funcionamiento sin internet
+
+La placa levanta siempre su propio punto de acceso, además de intentar unirse al
+hotspot del teléfono:
+
+- SSID: `ESP32-ACCESO`
+- Clave: `acceso2026`
+- IP: `http://192.168.4.1`
+
+Si el teléfono no tiene internet o el hotspot no está disponible, conéctate a
+`ESP32-ACCESO` y la app podrá hablar con la placa por REST igualmente (red local).
+
+## Conexión con la app móvil (REST)
+
+La pantalla **Control de Acceso** consume la API REST de la placa:
+
+| Llamada de la app | Endpoint de la placa |
+|---|---|
+| Estado y barrera (cada 6 s) | `GET /estado` |
+| Simular lectura RFID | `GET /uid?uid=...` |
+| Botón Abrir barrera (servo) | `GET /abrir` |
+| Botón Cerrar barrera (servo) | `GET /cerrar` |
+
+La IP se configura en
+`app/src/main/java/com/example/ejemplo1/network/Esp32Api.kt`
+(`BASE_URL = "http://192.168.4.1"`). Si la placa se une al hotspot, cámbiala por
+la IP que muestre el monitor Serie. Si la placa no responde, la app cae
+automáticamente a **modo simulación local** y lo indica en pantalla.
+
 ## Librerías necesarias (Arduino IDE)
 
 - Placa **ESP32 by Espressif Systems** (Gestor de placas).

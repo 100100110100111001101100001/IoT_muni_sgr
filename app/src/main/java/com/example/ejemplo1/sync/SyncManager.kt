@@ -31,6 +31,9 @@ class SyncManager(private val context: Context, private val db: DatabaseHelper) 
             put("usuario", p.correo)
             put("correo", p.correo)
             put("clave", p.clave)
+            put("rol", p.rol)
+            put("id_departamento", p.departamentoId)
+            put("id_usuario", p.actorId)
         }
 
         ApiClient.syncChange(

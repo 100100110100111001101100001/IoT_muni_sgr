@@ -69,24 +69,24 @@ class Login : AppCompatActivity() {
         val db = DatabaseHelper(this)
         val hash = PasswordHasher.hash(email, password)
         val local = db.getLocalUserByEmail(email)
+        val network = NetworkMonitor(this)
 
-        // Cuenta con credenciales guardadas localmente → validar sin internet
-        if (local != null && local.clave.isNotEmpty()) {
-            if (local.clave == hash) {
-                entrar(email, local.nombre, local.apellidos)
+        // Sin internet: solo se permite con credenciales cacheadas.
+        if (!network.isOnline()) {
+            if (local != null && local.clave.isNotEmpty()) {
+                if (local.clave == hash) {
+                    entrar(email, local.nombre, local.apellidos, local.id, local.rol,
+                        local.idDepartamento, local.departamento)
+                } else {
+                    showError("Error", "Credenciales inválidas")
+                }
             } else {
-                showError("Error", "Credenciales inválidas")
+                showError("Sin conexión", "Esta cuenta no está registrada localmente; se requiere internet")
             }
             return
         }
 
-        // Cuenta nueva → requiere internet
-        val network = NetworkMonitor(this)
-        if (!network.isOnline()) {
-            showError("Sin conexión", "Esta cuenta no está registrada localmente; se requiere internet")
-            return
-        }
-
+        // Con internet: siempre se consulta la API para obtener el rol actualizado.
         val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
         pDialog.titleText = "Verificando credenciales..."
         pDialog.setCancelable(false)
@@ -101,9 +101,13 @@ class Login : AppCompatActivity() {
                     val nombre = u?.optString("nombre") ?: ""
                     val apellidos = u?.optString("apellidos") ?: ""
                     val id = u?.optInt("id") ?: 0
-                    // cachear para futuros accesos offline
-                    db.upsertLocalUser(LocalUser(id, nombre, apellidos, email, hash))
-                    entrar(email, nombre, apellidos)
+                    val rol = u?.optString("rol") ?: "operador"
+                    val idDep = u?.optInt("id_departamento") ?: 0
+                    val dep = u?.optString("departamento") ?: ""
+                    db.upsertLocalUser(
+                        LocalUser(id, nombre, apellidos, email, hash, rol, idDep, dep)
+                    )
+                    entrar(email, nombre, apellidos, id, rol, idDep, dep)
                 } else {
                     showError("Error", resp.optString("mensaje", "Credenciales inválidas"))
                 }
@@ -115,15 +119,27 @@ class Login : AppCompatActivity() {
         )
     }
 
-    private fun entrar(email: String, nombre: String, apellidos: String) {
+    private fun entrar(
+        email: String,
+        nombre: String,
+        apellidos: String,
+        id: Int,
+        rol: String,
+        idDepartamento: Int,
+        departamento: String
+    ) {
         val prefs = SessionPrefs(this)
         prefs.isLoggedIn = true
+        prefs.userId = id
+        prefs.userRole = rol
+        prefs.idDepartamento = idDepartamento
+        prefs.departamento = departamento
         prefs.userEmail = email
         prefs.userName = "$nombre $apellidos".trim().ifEmpty { email }
 
         val ok = SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
         ok.titleText = "¡Bienvenido!"
-        ok.contentText = "Inicio de sesión exitoso"
+        ok.contentText = "Inicio de sesión como ${prefs.rolLegible()}"
         ok.confirmText = "Aceptar"
         ok.setConfirmClickListener { d ->
             d.dismissWithAnimation()

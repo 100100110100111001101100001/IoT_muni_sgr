@@ -17,9 +17,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.ejemplo1.connectivity.NetworkMonitor
 import com.example.ejemplo1.data.AccessSimulator
 import com.example.ejemplo1.data.EventoAcceso
+import com.example.ejemplo1.data.ResultadoLectura
 import com.example.ejemplo1.data.TipoEvento
+import com.example.ejemplo1.network.Esp32Api
+import com.example.ejemplo1.util.ConnectivityUi
 import java.util.Date
 import java.util.Locale
 
@@ -47,6 +51,8 @@ class ControlAccesoActivity : AppCompatActivity() {
 
     private var barreraAbierta = false
     private var autoCloseTimer: CountDownTimer? = null
+    private var placaOnline = false
+    private var connMonitor: NetworkMonitor? = null
 
     private val inicioMs = System.currentTimeMillis()
     private val handler = Handler(Looper.getMainLooper())
@@ -61,6 +67,13 @@ class ControlAccesoActivity : AppCompatActivity() {
         }
     }
 
+    private val estadoRunnable = object : Runnable {
+        override fun run() {
+            consultarEstadoPlaca()
+            handler.postDelayed(this, 6000)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -70,6 +83,8 @@ class ControlAccesoActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        connMonitor = ConnectivityUi.bind(this, findViewById(R.id.tvConn))
 
         ledRing = findViewById(R.id.ledRing)
         tvBarrierState = findViewById(R.id.tvBarrierState)
@@ -94,15 +109,42 @@ class ControlAccesoActivity : AppCompatActivity() {
         actualizarBarreraUi()
 
         handler.post(uptimeRunnable)
+        handler.post(estadoRunnable)
     }
 
     private fun configurarDispositivo() {
         tvDeviceName.text = AccessSimulator.NOMBRE_PLACA
-        tvDeviceStatus.text = "En línea · Wi-Fi ${AccessSimulator.WIFI} · ${AccessSimulator.PINES}"
+        tvDeviceStatus.text = "Conectando con la placa vía REST (${Esp32Api.baseUrl()})..."
+        tvDeviceStatus.setTextColor(Color.parseColor("#FFB300"))
         tvFirmware.text = "FW ${AccessSimulator.FIRMWARE}"
         tvIp.text = "IP ${AccessSimulator.IP}"
         tvMac.text = "MAC ${AccessSimulator.MAC}"
         tvUptime.text = "Uptime 00:00:00"
+    }
+
+    /** Consulta /estado del ESP32 por REST. */
+    private fun consultarEstadoPlaca() {
+        Esp32Api.estado(
+            this,
+            onResult = { resp ->
+                placaOnline = true
+                val wifi = resp.optString("wifi", AccessSimulator.WIFI)
+                tvDeviceStatus.text = "Placa en línea · REST (${Esp32Api.baseUrl()}) · Wi-Fi $wifi"
+                tvDeviceStatus.setTextColor(Color.parseColor("#69F0AE"))
+                tvFirmware.text = "FW ${resp.optString("firmware", AccessSimulator.FIRMWARE)}"
+                tvIp.text = "IP ${resp.optString("ip", AccessSimulator.IP)}"
+                tvMac.text = "MAC ${AccessSimulator.MAC} · AP ${resp.optString("apSsid", "ESP32-ACCESO")}"
+                barreraAbierta = resp.optString("barrera", "CERRADA") == "ABIERTA"
+                if (autoCloseTimer == null) actualizarBarreraUi()
+            },
+            onError = { marcarPlacaOffline() }
+        )
+    }
+
+    private fun marcarPlacaOffline() {
+        placaOnline = false
+        tvDeviceStatus.text = "Placa sin conexión · simulación local (${Esp32Api.baseUrl()})"
+        tvDeviceStatus.setTextColor(Color.parseColor("#FFB300"))
     }
 
     private fun configurarSpinner() {
@@ -130,28 +172,53 @@ class ControlAccesoActivity : AppCompatActivity() {
 
     private fun simularLectura() {
         val uid = AccessSimulator.uidDeOpcion(spinnerSensor.selectedItemPosition)
-        val resultado = AccessSimulator.leer(uid)
+        val local = AccessSimulator.leer(uid)
 
-        if (resultado.permitido) {
+        tvScanResult.setTextColor(Color.parseColor("#E1BEE7"))
+        tvScanResult.text = "Enviando lectura RFID a la placa vía REST..."
+
+        Esp32Api.leerUid(
+            this, uid,
+            onResult = { resp ->
+                placaOnline = true
+                val permitido = resp.optString("resultado") == "PERMITIDO"
+                aplicarResultado(uid, local, permitido, "REST")
+                consultarEstadoPlaca()
+            },
+            onError = {
+                placaOnline = false
+                aplicarResultado(uid, local, local.permitido, "simulación local")
+                marcarPlacaOffline()
+            }
+        )
+    }
+
+    private fun aplicarResultado(
+        uid: String,
+        local: ResultadoLectura,
+        permitido: Boolean,
+        origen: String
+    ) {
+        if (permitido) {
             abrirPorLectura()
             registrarEvento(
                 TipoEvento.ACCESO_VALIDO, "PERMITIDO", uid,
-                resultado.usuario?.nombre ?: "Sin usuario",
-                resultado.departamento?.descripcion() ?: "Sin departamento",
-                resultado.mensaje
+                local.usuario?.nombre ?: "Sin usuario",
+                local.departamento?.descripcion() ?: "Sin departamento",
+                "Acceso permitido · $origen"
             )
             tvScanResult.setTextColor(Color.parseColor("#69F0AE"))
-            tvScanResult.text = "ACCESO PERMITIDO · ${resultado.mensaje}"
+            tvScanResult.text = "ACCESO PERMITIDO · $origen"
         } else {
             denegarPorLectura()
             registrarEvento(
                 TipoEvento.ACCESO_RECHAZADO, "DENEGADO", uid,
-                resultado.usuario?.nombre ?: "Desconocido",
-                resultado.departamento?.descripcion() ?: "Sin departamento",
-                resultado.mensaje
+                local.usuario?.nombre ?: "Desconocido",
+                local.departamento?.descripcion() ?: "Sin departamento",
+                "Acceso denegado · $origen"
             )
             tvScanResult.setTextColor(Color.parseColor("#FF8A80"))
-            tvScanResult.text = "ACCESO DENEGADO · ${resultado.mensaje}"
+            tvScanResult.text = "ACCESO DENEGADO · $origen"
         }
     }
 
@@ -188,6 +255,21 @@ class ControlAccesoActivity : AppCompatActivity() {
     }
 
     private fun abrirManual() {
+        Esp32Api.abrir(
+            this,
+            onResult = {
+                placaOnline = true
+                aplicarAperturaManual("REST")
+            },
+            onError = {
+                placaOnline = false
+                aplicarAperturaManual("simulación local")
+                marcarPlacaOffline()
+            }
+        )
+    }
+
+    private fun aplicarAperturaManual(origen: String) {
         autoCloseTimer?.cancel()
         autoCloseTimer = null
         barreraAbierta = true
@@ -195,24 +277,39 @@ class ControlAccesoActivity : AppCompatActivity() {
         tvBarrierState.text = "BARRERA ABIERTA"
         tvBarrierState.setTextColor(Color.WHITE)
         tvScanResult.setTextColor(Color.parseColor("#82B1FF"))
-        tvScanResult.text = "Apertura manual enviada al ESP32-S"
+        tvScanResult.text = "Apertura manual ($origen) enviada al ESP32-S"
         registrarEvento(
             TipoEvento.APERTURA_MANUAL, "PERMITIDO", "APP",
-            administrador(), "Torre A · Depto 101", "Comando remoto desde la app"
+            administrador(), "Torre A · Depto 101", "Comando manual · $origen"
         )
     }
 
     private fun cerrarManual() {
+        Esp32Api.cerrar(
+            this,
+            onResult = {
+                placaOnline = true
+                aplicarCierreManual("REST")
+            },
+            onError = {
+                placaOnline = false
+                aplicarCierreManual("simulación local")
+                marcarPlacaOffline()
+            }
+        )
+    }
+
+    private fun aplicarCierreManual(origen: String) {
         autoCloseTimer?.cancel()
         autoCloseTimer = null
         barreraAbierta = false
         ledRing.setEstado(LedRingView.Estado.IDLE)
         actualizarBarreraUi()
         tvScanResult.setTextColor(Color.parseColor("#E1BEE7"))
-        tvScanResult.text = "Cierre manual enviado al ESP32-S"
+        tvScanResult.text = "Cierre manual ($origen) enviado al ESP32-S"
         registrarEvento(
             TipoEvento.CIERRE_MANUAL, "PERMITIDO", "APP",
-            administrador(), "Torre A · Depto 101", "Comando remoto desde la app"
+            administrador(), "Torre A · Depto 101", "Comando manual · $origen"
         )
     }
 
@@ -303,5 +400,7 @@ class ControlAccesoActivity : AppCompatActivity() {
         super.onDestroy()
         autoCloseTimer?.cancel()
         handler.removeCallbacks(uptimeRunnable)
+        handler.removeCallbacks(estadoRunnable)
+        connMonitor?.stop()
     }
 }

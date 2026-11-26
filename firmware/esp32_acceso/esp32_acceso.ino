@@ -36,6 +36,11 @@
 #define SERVO_ABIERTO  90
 #define AUTO_CLOSE_MS  10000UL
 
+// Punto de acceso propio de la placa: permite controlarla aunque el hotspot
+// del teléfono no tenga internet o el ESP32 no logre unirse a la red.
+const char* AP_SSID = "ESP32-ACCESO";
+const char* AP_PASS = "acceso2026";
+
 const char* FW_VERSION = "v1.4.2-esp32s";
 
 MFRC522 rfid(PIN_RC522_SS, PIN_RC522_RST);
@@ -59,6 +64,7 @@ struct SensorAutorizado {
 SensorAutorizado autorizados[] = {
   {"A1B2C34D", true,  "Daniel Restrepo"},
   {"E5F6078A", true,  "Sofia Munoz"},
+  {"44556677", true,  "Camila Rojas"},
   {"55667788", false, "Jorge Cortes"},
   {"9F8E7D6C", false, "Daniel Restrepo"},
   {"11223344", false, "Sofia Munoz"}
@@ -128,9 +134,16 @@ void procesarUid(String uid) {
 
 // ---------------- Wi-Fi ----------------
 void conectarWiFi() {
-  WiFi.mode(WIFI_STA);
+  // AP + STA simultáneo: la placa crea su propia red "ESP32-ACCESO" y, si
+  // puede, también se une al hotspot del teléfono.
+  WiFi.mode(WIFI_AP_STA);
   WiFi.setSleep(false);
   WiFi.setHostname("esp32-acceso");
+
+  WiFi.softAP(AP_SSID, AP_PASS);
+  Serial.printf("[WiFi] Red propia: %s (clave %s) -> http://%s/\n",
+                AP_SSID, AP_PASS, WiFi.softAPIP().toString().c_str());
+
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   Serial.printf("[WiFi] Conectando a \"%s\"", WIFI_SSID);
@@ -164,6 +177,8 @@ void handleEstado() {
   json += ",\"firmware\":\"" + String(FW_VERSION) + "\"";
   json += ",\"wifi\":\"" + String(WIFI_SSID) + "\"";
   json += ",\"ip\":\"" + ip + "\"";
+  json += ",\"apSsid\":\"" + String(AP_SSID) + "\"";
+  json += ",\"apIp\":\"" + WiFi.softAPIP().toString() + "\"";
   json += ",\"rssi\":" + String(WiFi.RSSI());
   json += ",\"barrera\":\"";
   json += barreraAbierta ? "ABIERTA" : "CERRADA";

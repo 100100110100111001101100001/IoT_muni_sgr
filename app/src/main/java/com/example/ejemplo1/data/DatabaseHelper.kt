@@ -11,7 +11,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DB_NAME = "ejemplo1_iot.db"
-        const val DB_VERSION = 2
+        const val DB_VERSION = 4
         const val TABLE_USERS = "usuarios_local"
         const val TABLE_PENDING = "pending_changes"
     }
@@ -23,7 +23,10 @@ class DatabaseHelper(context: Context) :
                 "nombre TEXT NOT NULL, " +
                 "apellidos TEXT NOT NULL, " +
                 "correo TEXT NOT NULL, " +
-                "clave TEXT NOT NULL DEFAULT '')"
+                "clave TEXT NOT NULL DEFAULT '', " +
+                "rol TEXT NOT NULL DEFAULT 'operador', " +
+                "id_departamento INTEGER NOT NULL DEFAULT 0, " +
+                "departamento TEXT NOT NULL DEFAULT '')"
         )
         db.execSQL(
             "CREATE TABLE $TABLE_PENDING (" +
@@ -34,7 +37,10 @@ class DatabaseHelper(context: Context) :
                 "apellidos TEXT, " +
                 "correo TEXT, " +
                 "clave TEXT, " +
-                "timestamp INTEGER NOT NULL)"
+                "timestamp INTEGER NOT NULL, " +
+                "rol TEXT NOT NULL DEFAULT 'operador', " +
+                "id_departamento INTEGER NOT NULL DEFAULT 0, " +
+                "actor_id INTEGER NOT NULL DEFAULT 0)"
         )
     }
 
@@ -56,6 +62,9 @@ class DatabaseHelper(context: Context) :
             put("apellidos", user.apellidos)
             put("correo", user.correo)
             put("clave", claveToStore)
+            put("rol", user.rol)
+            put("id_departamento", user.idDepartamento)
+            put("departamento", user.departamento)
         }
         writableDatabase.insertWithOnConflict(TABLE_USERS, null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -109,7 +118,10 @@ class DatabaseHelper(context: Context) :
         nombre = c.getString(c.getColumnIndexOrThrow("nombre")),
         apellidos = c.getString(c.getColumnIndexOrThrow("apellidos")),
         correo = c.getString(c.getColumnIndexOrThrow("correo")),
-        clave = c.getString(c.getColumnIndexOrThrow("clave"))
+        clave = c.getString(c.getColumnIndexOrThrow("clave")),
+        rol = c.getString(c.getColumnIndexOrThrow("rol")),
+        idDepartamento = c.getInt(c.getColumnIndexOrThrow("id_departamento")),
+        departamento = c.getString(c.getColumnIndexOrThrow("departamento"))
     )
 
     // ---- Cambios pendientes ----
@@ -124,6 +136,9 @@ class DatabaseHelper(context: Context) :
             put("correo", p.correo)
             put("clave", p.clave)
             put("timestamp", p.timestamp)
+            put("rol", p.rol)
+            put("id_departamento", p.departamentoId)
+            put("actor_id", p.actorId)
         }
         writableDatabase.insert(TABLE_PENDING, null, values)
     }
@@ -142,7 +157,10 @@ class DatabaseHelper(context: Context) :
                         apellidos = it.getString(it.getColumnIndexOrThrow("apellidos")),
                         correo = it.getString(it.getColumnIndexOrThrow("correo")),
                         clave = it.getString(it.getColumnIndexOrThrow("clave")),
-                        timestamp = it.getLong(it.getColumnIndexOrThrow("timestamp"))
+                        timestamp = it.getLong(it.getColumnIndexOrThrow("timestamp")),
+                        rol = it.getString(it.getColumnIndexOrThrow("rol")),
+                        departamentoId = it.getInt(it.getColumnIndexOrThrow("id_departamento")),
+                        actorId = it.getInt(it.getColumnIndexOrThrow("actor_id"))
                     )
                 )
             }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Inicio de sesión: valida Usuario/Correo + Clave y el Estado de la cuenta.
+ * Inicio de sesión: valida Usuario/Correo + Clave y devuelve el rol y departamento.
  */
 require_once 'config.php';
 
@@ -19,8 +19,11 @@ if ($usuario === '' || $clave === '') {
 
 $conn = conectar();
 $stmt = $conn->prepare(
-    "SELECT IdUsu, Nombre, Apellidos, Usuario, Correo, Clave, Estado, Dispositivo
-     FROM Usuarios WHERE Usuario = ? OR Correo = ? LIMIT 1"
+    "SELECT u.IdUsu, u.Nombre, u.Apellidos, u.Usuario, u.Correo, u.Clave, u.Estado, u.Dispositivo,
+            u.Rol, u.IdDepartamento, d.Numero AS DepNumero, d.Torre AS DepTorre
+     FROM Usuarios u
+     LEFT JOIN Departamentos d ON d.IdDep = u.IdDepartamento
+     WHERE u.Usuario = ? OR u.Correo = ? LIMIT 1"
 );
 $stmt->bind_param('ss', $usuario, $usuario);
 $stmt->execute();
@@ -40,15 +43,24 @@ if (!password_verify($clave, $fila['Clave'])) {
     responder(['success' => false, 'mensaje' => 'Credenciales inválidas']);
 }
 
+$idDep = $fila['IdDepartamento'] !== null ? (int) $fila['IdDepartamento'] : null;
+$departamento = null;
+if ($idDep !== null) {
+    $departamento = 'Torre ' . $fila['DepTorre'] . ' · Depto ' . $fila['DepNumero'];
+}
+
 responder([
     'success' => true,
     'mensaje' => 'Inicio de sesión correcto',
     'usuario' => [
-        'id'         => (int) $fila['IdUsu'],
-        'nombre'     => $fila['Nombre'],
-        'apellidos'  => $fila['Apellidos'],
-        'usuario'    => $fila['Usuario'],
-        'correo'     => $fila['Correo'],
-        'dispositivo'=> $fila['Dispositivo'],
+        'id'              => (int) $fila['IdUsu'],
+        'nombre'          => $fila['Nombre'],
+        'apellidos'       => $fila['Apellidos'],
+        'usuario'         => $fila['Usuario'],
+        'correo'          => $fila['Correo'],
+        'dispositivo'     => $fila['Dispositivo'],
+        'rol'             => $fila['Rol'],
+        'id_departamento' => $idDep,
+        'departamento'    => $departamento,
     ],
 ]);

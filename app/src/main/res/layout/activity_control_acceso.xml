@@ -15,6 +15,17 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <TextView
+            android:id="@+id/tvConn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#9E9E9E"
+            android:gravity="center"
+            android:padding="6dp"
+            android:text="Comprobando conexión..."
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
         <ImageView
             android:layout_width="72dp"
             android:layout_height="72dp"
@@ -187,7 +198,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Selecciona un sensor y simula una lectura"
+            android:text="Barrera y llavero digital disponibles para todos los usuarios"
             android:textColor="#E1BEE7"
             android:textSize="13sp" />
 

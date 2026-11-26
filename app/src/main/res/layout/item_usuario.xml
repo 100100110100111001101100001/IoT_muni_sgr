@@ -52,6 +52,21 @@
             android:textColor="#6A6A6A"
             android:textSize="13sp"
             tools:text="ismael.dossantos@inacapmail.cl" />
+
+        <TextView
+            android:id="@+id/tvRolDepto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:drawableStart="@drawable/ic_verified"
+            android:drawablePadding="6dp"
+            android:drawableTint="#7E57C2"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#7E57C2"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="Administrador · Torre A · Depto 101" />
     </LinearLayout>
 
     <ImageView
